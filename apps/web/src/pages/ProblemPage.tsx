@@ -89,6 +89,7 @@ export function ProblemPage(): React.ReactElement {
   const [confirmingReset, setConfirmingReset] = React.useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const editorRef = React.useRef<CodeEditorHandle>(null);
+  const verdictRef = React.useRef<HTMLDivElement>(null);
 
   // Only one of the two is mounted, depending on the problem type.
   const focusAnswer = React.useCallback((options?: { preventScroll?: boolean }) => {
@@ -104,8 +105,17 @@ export function ProblemPage(): React.ReactElement {
     setAnswer('');
     setAttempt(null);
     setRevealed(null);
+    setConfirmingReset(false);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [slug]);
+
+  // Bring the verdict to where you are looking. On a phone it lands below the
+  // editor, under the keyboard or past the bottom of the screen, and an answer
+  // you have to scroll to find reads as nothing having happened. Optional call,
+  // because jsdom has no layout and so no scrollIntoView.
+  React.useEffect(() => {
+    if (attempt) verdictRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [attempt]);
 
   const { data, isPending, error } = useQuery({
     queryKey: queryKeys.problem(slug),
@@ -281,6 +291,12 @@ export function ProblemPage(): React.ReactElement {
   const solution = revealed?.solution ?? attempt?.solution ?? data.solution;
   const explanation = revealed?.explanation ?? attempt?.explanation ?? data.explanation;
 
+  // Done with this problem on this visit: answered right, or the answer was
+  // revealed. A problem solved on an earlier day is not done, because it may be
+  // back for review and the point is to answer it again.
+  const finished = attempt?.verdict === 'correct' || revealed !== null;
+  const revealable = !solved && canReveal && !solution;
+
   const onSubmit = (): void => {
     if (!busy && answer.trim().length > 0) submit.mutate();
   };
@@ -290,13 +306,21 @@ export function ProblemPage(): React.ReactElement {
       {/* Where you are, then what you were asked. The prompt is the only thing
           on the page at full contrast until an answer comes back. */}
       <div className="space-y-5">
-        <ContextBar session={session} slug={slug} scope={scope} scoped={scoped} />
+        <ContextBar
+          session={session}
+          slug={slug}
+          scope={scope}
+          scoped={scoped}
+          busy={busy}
+          onMove={(direction) => void move(direction)}
+        />
         <Header detail={data} status={status} attemptsCount={attemptsCount} />
         <Markdown className="measure">{data.prompt}</Markdown>
       </div>
 
-      {/* The workspace: reference material, the box you type in, and the moves.
-          One group, because they are one thing you are doing. */}
+      {/* The workspace: reference material and the box you type in. One group,
+          because they are one thing you are doing. The moves are in the bar at
+          the bottom of the page. */}
       <div className="space-y-4">
         {data.type === 'sql' && <SchemaPanel orderMatters={data.orderMatters === true} />}
 
@@ -352,47 +376,6 @@ export function ProblemPage(): React.ReactElement {
           )}
         </div>
 
-        {/* On a phone Submit takes a row of its own and the three moves share
-            the next, rather than four buttons wrapping wherever they ran out. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            className="w-full sm:w-auto"
-            onClick={onSubmit}
-            disabled={busy || answer.trim().length === 0}
-          >
-            {submit.isPending ? 'Grading…' : 'Submit'}
-          </Button>
-          <div className="flex w-full items-center justify-between sm:ml-auto sm:w-auto sm:justify-start sm:gap-2">
-            <Button
-              variant="ghost"
-              className="text-muted-foreground"
-              onClick={() => void move('prev')}
-              disabled={busy}
-            >
-              <ChevronLeft />
-              Previous
-            </Button>
-            <Button
-              variant="ghost"
-              className="text-muted-foreground"
-              onClick={() => skip.mutate()}
-              disabled={busy || solved}
-            >
-              <SkipForward />
-              Skip
-            </Button>
-            <Button
-              variant="ghost"
-              className="text-muted-foreground"
-              onClick={() => void move('next')}
-              disabled={busy}
-            >
-              Next
-              <ChevronRight />
-            </Button>
-          </div>
-        </div>
-
         {submit.error && <p className="text-sm text-rose-700">{submit.error.message}</p>}
 
         {/* The box takes focus on load, so every single-key shortcut is unreachable
@@ -407,7 +390,7 @@ export function ProblemPage(): React.ReactElement {
       </div>
 
       {attempt && (
-        <div className="space-y-4">
+        <div ref={verdictRef} className="scroll-mt-20 scroll-mb-28 space-y-4">
           <Verdict attempt={attempt} />
           {attempt.tests.length > 0 && <TestResults tests={attempt.tests} />}
         </div>
@@ -426,18 +409,6 @@ export function ProblemPage(): React.ReactElement {
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {!solved && canReveal && !solution && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" onClick={() => reveal.mutate()} disabled={busy}>
-            <Eye />
-            Reveal solution
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            This marks the problem skipped. It won&apos;t count as solved.
-          </span>
         </div>
       )}
 
@@ -461,33 +432,78 @@ export function ProblemPage(): React.ReactElement {
             </div>
           )}
           <HandbookLinks slug={data.slug} />
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button onClick={() => void move('next')} disabled={busy}>
-              Next problem
-              <ArrowRight />
+        </div>
+      )}
+
+      {/* Every action on the problem, once, in one bar that holds the step you
+          are on: answering, then moving on. It sticks to the bottom of the
+          screen, so on a phone Submit stays under your thumb however long the
+          prompt and the editor run, and Next problem is there the moment the
+          verdict is. Moving between problems without answering is navigation,
+          so it lives up with "3 of 10". */}
+      <div className="sticky bottom-0 z-10 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur">
+        {confirmingReset ? (
+          // What it discards is a review interval built over months that only
+          // re-solving can rebuild. So it says what it costs, and asks twice.
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="w-full text-xs text-muted-foreground">
+              Clears its attempts and drops it off the review ladder, as if you had never seen it.
+            </p>
+            <Button variant="destructive" onClick={() => reset.mutate()} disabled={busy}>
+              Start over
             </Button>
-            {/* One click from "Next problem", and what it discards is a review
-                interval built over months that only re-solving can rebuild.
-                So it says what it costs, and asks twice. */}
-            {confirmingReset ? (
-              <>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => reset.mutate()}
-                  disabled={busy}
-                >
-                  Start over
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => setConfirmingReset(false)}>
-                  Cancel
-                </Button>
-                <span className="text-xs text-muted-foreground">
-                  Clears its attempts and drops it off the review ladder, as if you had never seen
-                  it.
-                </span>
-              </>
+            <Button variant="ghost" onClick={() => setConfirmingReset(false)}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {revealable && (
+              <p className="w-full text-xs text-muted-foreground">
+                Revealing marks it skipped. It won&apos;t count as solved.
+              </p>
+            )}
+            {finished ? (
+              <Button
+                className="flex-1 sm:flex-none"
+                onClick={() => void move('next')}
+                disabled={busy}
+              >
+                Next problem
+                <ArrowRight />
+              </Button>
             ) : (
+              <Button
+                className="flex-1 sm:flex-none"
+                onClick={onSubmit}
+                disabled={busy || answer.trim().length === 0}
+              >
+                {submit.isPending ? 'Grading…' : 'Submit'}
+              </Button>
+            )}
+            {!finished && !solved && (
+              <Button
+                variant="ghost"
+                className="text-muted-foreground"
+                onClick={() => skip.mutate()}
+                disabled={busy}
+              >
+                <SkipForward />
+                Skip
+              </Button>
+            )}
+            {revealable && (
+              <Button
+                variant="ghost"
+                className="text-muted-foreground"
+                onClick={() => reveal.mutate()}
+                disabled={busy}
+              >
+                <Eye />
+                Reveal
+              </Button>
+            )}
+            {solution && (
               <Button
                 variant="ghost"
                 className="text-muted-foreground"
@@ -499,58 +515,91 @@ export function ProblemPage(): React.ReactElement {
               </Button>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
 
 /**
- * The line of chrome above the title: where you came from on the left, and what
- * run you are in on the right. Both were bordered boxes; neither is worth one.
+ * The line of chrome above the title: where you came from on the left, and
+ * where you are on the right, with the arrows that move you. Moving is
+ * navigation rather than an answer to the problem, so it sits here with the
+ * position instead of in the action bar beside Submit. What run you are in goes
+ * on a line of its own, so the top line never wraps on a phone.
  */
 function ContextBar({
   session,
   slug,
   scope,
   scoped,
+  busy,
+  onMove,
 }: {
   session: SessionResponse | null;
   slug: string;
   scope: QueueScope;
   scoped: boolean;
+  busy: boolean;
+  onMove: (direction: 'next' | 'prev') => void;
 }): React.ReactElement {
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <Link to="/library/problems" className="hover:text-foreground hover:underline">
           ← All problems
         </Link>
-        {session ? (
-          <>
-            <span className="ml-auto text-foreground">
+        <div className="ml-auto flex items-center gap-1">
+          <Button
+            aria-label="Previous problem"
+            className="text-muted-foreground"
+            disabled={busy}
+            onClick={() => onMove('prev')}
+            size="icon"
+            title="Previous problem (p)"
+            variant="ghost"
+          >
+            <ChevronLeft />
+          </Button>
+          {session && (
+            <span className="text-foreground tabular-nums">
               Problem {sessionPosition(session, slug) ?? '?'} of {session.total}
             </span>
-            <span>
-              {session.solved} solved, {session.remaining} to go
-            </span>
-            <Link to="/session" className="hover:text-foreground hover:underline">
-              Session overview
-            </Link>
-          </>
-        ) : (
-          scoped && (
-            <>
-              <span className="ml-auto">
-                Practising <span className="text-foreground">{describeScope(scope)}</span>
-              </span>
-              <Link to="/practice" className="hover:text-foreground hover:underline">
-                Exit session
-              </Link>
-            </>
-          )
-        )}
+          )}
+          <Button
+            aria-label="Next problem"
+            className="text-muted-foreground"
+            disabled={busy}
+            onClick={() => onMove('next')}
+            size="icon"
+            title="Next problem (n)"
+            variant="ghost"
+          >
+            <ChevronRight />
+          </Button>
+        </div>
       </div>
+      {session ? (
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <span>
+            {session.solved} solved, {session.remaining} to go
+          </span>
+          <Link to="/session" className="hover:text-foreground hover:underline">
+            Session overview
+          </Link>
+        </div>
+      ) : (
+        scoped && (
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span>
+              Practising <span className="text-foreground">{describeScope(scope)}</span>
+            </span>
+            <Link to="/practice" className="hover:text-foreground hover:underline">
+              Exit session
+            </Link>
+          </div>
+        )
+      )}
       {session && (
         <Progress
           className="h-1"
