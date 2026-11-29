@@ -30,14 +30,17 @@ export function LibraryPage(): React.ReactElement {
         </p>
       </div>
 
-      <nav className="flex flex-wrap gap-1 border-b pb-px">
+      {/* One line at any width: wrapped, the fourth tab sat alone under the
+          rule and read as a second row of something else. A phone gets tighter
+          padding, and a screen narrower still scrolls the strip, not the page. */}
+      <nav className="flex overflow-x-auto border-b pb-px sm:gap-1">
         {TABS.map((tab) => (
           <NavLink
             key={tab.to}
             to={tab.to}
             className={({ isActive }) =>
               cn(
-                '-mb-px border-b-2 px-3 py-2 text-sm transition-colors',
+                '-mb-px shrink-0 border-b-2 px-2.5 py-2 text-sm transition-colors sm:px-3',
                 isActive
                   ? 'border-primary font-medium text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground'

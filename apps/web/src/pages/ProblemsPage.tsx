@@ -193,7 +193,7 @@ export function ProblemsPage(): React.ReactElement {
             </Button>
           )}
           <Button
-            className="ml-auto"
+            className="w-full sm:ml-auto sm:w-auto"
             disabled={unsolvedInScope === 0}
             onClick={practiceThese}
             size="sm"
@@ -221,19 +221,40 @@ export function ProblemsPage(): React.ReactElement {
               <SortableHead column="title" onSort={setSort} sort={sort}>
                 Problem
               </SortableHead>
-              <SortableHead column="category" onSort={setSort} sort={sort}>
+              <SortableHead
+                className="hidden sm:table-cell"
+                column="category"
+                onSort={setSort}
+                sort={sort}
+              >
                 Category
               </SortableHead>
-              <SortableHead column="difficulty" onSort={setSort} sort={sort}>
+              <SortableHead
+                className="hidden sm:table-cell"
+                column="difficulty"
+                onSort={setSort}
+                sort={sort}
+              >
                 Difficulty
               </SortableHead>
-              <SortableHead column="relevance" onSort={setSort} sort={sort}>
+              <SortableHead
+                className="hidden md:table-cell"
+                column="relevance"
+                onSort={setSort}
+                sort={sort}
+              >
                 Relevance
               </SortableHead>
               <SortableHead column="status" onSort={setSort} sort={sort}>
                 Status
               </SortableHead>
-              <SortableHead align="right" column="attempts" onSort={setSort} sort={sort}>
+              <SortableHead
+                align="right"
+                className="hidden md:table-cell"
+                column="attempts"
+                onSort={setSort}
+                sort={sort}
+              >
                 Attempts
               </SortableHead>
             </TableRow>
@@ -245,16 +266,22 @@ export function ProblemsPage(): React.ReactElement {
                   <Link className="hover:underline" to={`/problems/${problem.slug}`}>
                     {problem.title}
                   </Link>
+                  {/* Six columns do not fit a phone, and the table scrolled sideways
+                      under the title. There the two that say what a rep is fold
+                      in under its name, and the rest wait for a wider screen. */}
+                  <span className="mt-0.5 block text-xs font-normal text-muted-foreground sm:hidden">
+                    {CATEGORY_LABELS[problem.category]} · {capitalise(problem.difficulty)}
+                  </span>
                 </TableCell>
                 {/* Difficulty and relevance never change, so they read as text.
                     Status is the one thing on this row that moves. */}
-                <TableCell className="whitespace-nowrap text-muted-foreground">
+                <TableCell className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">
                   {CATEGORY_LABELS[problem.category]}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell className="hidden text-muted-foreground sm:table-cell">
                   {capitalise(problem.difficulty)}
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">
+                <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">
                   {RELEVANCE_LABELS[problem.relevance]}
                 </TableCell>
                 <TableCell>
@@ -264,7 +291,7 @@ export function ProblemsPage(): React.ReactElement {
                     <StatusBadge status={problem.status} />
                   )}
                 </TableCell>
-                <TableCell className="text-right text-muted-foreground tabular-nums">
+                <TableCell className="hidden text-right text-muted-foreground tabular-nums md:table-cell">
                   {problem.attemptsCount === 0 ? '—' : problem.attemptsCount}
                 </TableCell>
               </TableRow>
@@ -296,12 +323,14 @@ export function ProblemsPage(): React.ReactElement {
 function SortableHead({
   align = 'left',
   children,
+  className,
   column,
   onSort,
   sort,
 }: {
   align?: 'left' | 'right';
   children: React.ReactNode;
+  className?: string;
   column: SortColumn;
   onSort: (sort: Sort | null) => void;
   sort: Sort | null;
@@ -312,7 +341,7 @@ function SortableHead({
   return (
     <TableHead
       aria-sort={active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : 'none'}
-      className={cn('p-0', align === 'right' && 'text-right')}
+      className={cn('p-0', align === 'right' && 'text-right', className)}
     >
       <button
         className={cn(

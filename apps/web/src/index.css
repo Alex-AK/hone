@@ -128,11 +128,31 @@
   }
 }
 
+/**
+ * iOS zooms the page into any field whose text is under 16px the moment it
+ * takes focus, and leaves it zoomed after. Every control here is 14px, which
+ * suits a desktop, so on a touch screen they all go to 16px instead. Outside a
+ * layer on purpose: unlayered rules beat Tailwind's utilities, so a `text-sm`
+ * on a new field cannot bring the zoom back. `.cm-content` is the editable
+ * surface CodeMirror puts focus on.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea,
+  .cm-content {
+    font-size: 16px;
+  }
+}
+
 /* Markdown rendered from problem prompts, solutions and explanations. */
 @layer components {
+  /* A file path or a URL is one unbreakable word, and on a phone it is often
+     wider than the screen. Breaking it beats scrolling the page to read it. */
   .md {
     font-size: 0.9375rem;
     line-height: 1.7;
+    overflow-wrap: break-word;
   }
 
   /**
@@ -222,6 +242,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     padding: 0.1rem 0.32rem;
+    overflow-wrap: anywhere;
   }
 
   /**
@@ -237,10 +258,23 @@
     border-radius: var(--radius-md);
     padding: 0.85rem 1rem;
     overflow-x: auto;
-    /* The shell is 64rem with 1rem of padding a side, so this is its content
-       box exactly: a block that widens to the column edge and no further. */
-    width: min(calc(64rem - 2rem), calc(100vw - 2rem));
-    max-width: min(calc(64rem - 2rem), calc(100vw - 2rem));
+    /* A block's longest line otherwise counts as its minimum width, and a grid
+       or flex column sized to its content grows to fit it, taking the page
+       sideways with it. Contained, it fills its column and scrolls inside. */
+    contain: inline-size;
+  }
+
+  /* The shell is 64rem with 1rem of padding a side, so this is its content box
+     exactly: a block that widens to the column edge and no further. Only once
+     the screen is wider than the shell, because the sum assumes the block starts
+     at the shell's left edge. On a phone it starts inside a card's padding, and
+     the overhang scrolled the whole page sideways. Below that the column is no
+     wider than the measure anyway, so there is nothing to widen into. */
+  @media (min-width: 64rem) {
+    .md pre {
+      width: min(calc(64rem - 2rem), calc(100vw - 2rem));
+      max-width: min(calc(64rem - 2rem), calc(100vw - 2rem));
+    }
   }
 
   .md pre code {

@@ -299,8 +299,11 @@ function WorkoutIde({ slug, detail }: { slug: string; detail: WorkoutDetail }): 
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="grid gap-3 lg:grid-cols-[13rem_minmax(0,1fr)]">
+      {/* `grid-cols-1` below lg is load-bearing: an implicit track grows to its
+          widest content, so one long unbroken line anywhere in the stack, like
+          a code block in the brief, widened the column past a phone's screen. */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[13rem_minmax(0,1fr)]">
           <FileTree files={files} activePath={activePath} onSelect={setActivePath} />
 
           <div className="min-w-0 space-y-3">

@@ -340,6 +340,10 @@ export function ProblemPage(): React.ReactElement {
                 }
               }}
               spellCheck={false}
+              // A phone keyboard otherwise capitalises the first letter and
+              // "corrects" identifiers, so `get` arrives as `Get` and is wrong.
+              autoCapitalize="off"
+              autoCorrect="off"
               autoComplete="off"
               placeholder={PLACEHOLDER[data.type]}
               rows={EDITOR_ROWS[data.type]}
@@ -348,45 +352,54 @@ export function ProblemPage(): React.ReactElement {
           )}
         </div>
 
+        {/* On a phone Submit takes a row of its own and the three moves share
+            the next, rather than four buttons wrapping wherever they ran out. */}
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={onSubmit} disabled={busy || answer.trim().length === 0}>
+          <Button
+            className="w-full sm:w-auto"
+            onClick={onSubmit}
+            disabled={busy || answer.trim().length === 0}
+          >
             {submit.isPending ? 'Grading…' : 'Submit'}
           </Button>
-          <Button
-            variant="ghost"
-            className="ml-auto text-muted-foreground"
-            onClick={() => void move('prev')}
-            disabled={busy}
-          >
-            <ChevronLeft />
-            Previous
-          </Button>
-          <Button
-            variant="ghost"
-            className="text-muted-foreground"
-            onClick={() => skip.mutate()}
-            disabled={busy || solved}
-          >
-            <SkipForward />
-            Skip
-          </Button>
-          <Button
-            variant="ghost"
-            className="text-muted-foreground"
-            onClick={() => void move('next')}
-            disabled={busy}
-          >
-            Next
-            <ChevronRight />
-          </Button>
+          <div className="flex w-full items-center justify-between sm:ml-auto sm:w-auto sm:justify-start sm:gap-2">
+            <Button
+              variant="ghost"
+              className="text-muted-foreground"
+              onClick={() => void move('prev')}
+              disabled={busy}
+            >
+              <ChevronLeft />
+              Previous
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-muted-foreground"
+              onClick={() => skip.mutate()}
+              disabled={busy || solved}
+            >
+              <SkipForward />
+              Skip
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-muted-foreground"
+              onClick={() => void move('next')}
+              disabled={busy}
+            >
+              Next
+              <ChevronRight />
+            </Button>
+          </div>
         </div>
 
         {submit.error && <p className="text-sm text-rose-700">{submit.error.message}</p>}
 
         {/* The box takes focus on load, so every single-key shortcut is unreachable
             until you leave it. Say that, rather than listing five keys that look
-            broken when you try them. */}
-        <p className="text-xs text-muted-foreground">
+            broken when you try them. A touch screen has none of those keys, so
+            it gets none of this. */}
+        <p className="text-xs text-muted-foreground pointer-coarse:hidden">
           <Kbd>{isMac ? '⌘' : 'Ctrl'}+↵</Kbd> submits. Single keys work outside the box:{' '}
           <Kbd>Esc</Kbd> leaves it, then <Kbd>n</Kbd> and <Kbd>p</Kbd> move, <Kbd>s</Kbd> skips, and{' '}
           <Kbd>/</Kbd> comes back.

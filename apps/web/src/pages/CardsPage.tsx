@@ -287,7 +287,7 @@ const Stage = React.forwardRef<HTMLDivElement, StageProps>(function Stage(
             Show the answer
           </Button>
         )}
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-muted-foreground pointer-coarse:hidden">
           <Kbd>Space</Kbd> flip · <Kbd>1</Kbd>/<Kbd>j</Kbd> got it · <Kbd>2</Kbd>/<Kbd>k</Kbd>{' '}
           missed
         </span>

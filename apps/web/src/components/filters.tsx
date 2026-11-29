@@ -7,11 +7,18 @@ import { cn } from '@/lib/utils';
 /** The two controls share a shape, so the filter row reads as one row. */
 const CONTROL = 'h-9 rounded-md border py-1 text-sm shadow-sm';
 const ACTIVE = 'border-primary/40 bg-accent text-accent-foreground';
+/** The multi-select panel's width in pixels: `w-64`, which is 16rem. */
+const PANEL_WIDTH = 256;
 
 /**
  * One labelled row of filter chips. The label column is wide enough for the
  * longest label we use ("DIFFICULTY"); anything narrower lets the text overflow
  * into the first chip. Shared so the session form and the problem list stay aligned.
+ *
+ * The chips wrap inside their own column, so a fourth chip that does not fit
+ * lines up under the first rather than under the label. On a phone the label
+ * sits above the chips instead, because a label column takes a third of the
+ * screen there and left the chips wrapping after two.
  */
 export function FilterRow({
   label,
@@ -21,11 +28,11 @@ export function FilterRow({
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="w-24 shrink-0 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+      <span className="shrink-0 text-xs font-medium tracking-wide text-muted-foreground uppercase sm:w-24">
         {label}
       </span>
-      {children}
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
 }
@@ -114,6 +121,10 @@ export function FilterMultiSelect<T extends string>({
   selected: readonly T[];
 }): React.ReactElement {
   const [open, setOpen] = React.useState(false);
+  // Which edge of the button the panel hangs from. Left by default; right when
+  // a left-hung panel would run off the screen, which on a phone is any button
+  // past the middle, and an overhang there scrolled the whole page sideways.
+  const [alignRight, setAlignRight] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
@@ -189,7 +200,11 @@ export function FilterMultiSelect<T extends string>({
           'flex items-center gap-2 pr-2.5 pl-3',
           chosen.length > 0 ? ACTIVE : 'bg-card'
         )}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          const rect = buttonRef.current?.getBoundingClientRect();
+          if (rect) setAlignRight(rect.left + PANEL_WIDTH > window.innerWidth - 16);
+          setOpen((current) => !current);
+        }}
         ref={buttonRef}
         type="button"
       >
@@ -200,7 +215,10 @@ export function FilterMultiSelect<T extends string>({
       {open && (
         <div
           aria-label={label}
-          className="absolute z-20 mt-1 max-h-72 w-64 overflow-y-auto rounded-md border bg-card p-1 shadow-lg"
+          className={cn(
+            'absolute z-20 mt-1 max-h-72 w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border bg-card p-1 shadow-lg',
+            alignRight && 'right-0'
+          )}
           id={panelId}
           ref={panelRef}
           role="group"

@@ -26,12 +26,19 @@ export function AppShell(): React.ReactElement {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b bg-card/85 backdrop-blur">
-        <div className={cn('mx-auto flex h-14 items-center gap-6 px-4', container)}>
-          <NavLink to="/" className="flex items-center gap-2 font-semibold tracking-tight">
+        {/* On a phone the wordmark goes and the links tighten, because the four
+            links and the name together are wider than a 375px screen and the
+            whole page scrolled sideways to make room for them. */}
+        <div className={cn('mx-auto flex h-14 items-center gap-3 px-4 sm:gap-6', container)}>
+          <NavLink
+            to="/"
+            aria-label="Hone"
+            className="flex shrink-0 items-center gap-2 font-semibold tracking-tight"
+          >
             <Dumbbell className="size-5 text-primary" />
-            Hone
+            <span className="hidden sm:inline">Hone</span>
           </NavLink>
-          <nav className="ml-auto flex items-center gap-1 text-sm">
+          <nav className="ml-auto flex min-w-0 items-center gap-0.5 overflow-x-auto text-sm sm:gap-1">
             {LINKS.map((link) => (
               <NavLink
                 key={link.to}
@@ -39,7 +46,7 @@ export function AppShell(): React.ReactElement {
                 end={link.end}
                 className={({ isActive }) =>
                   cn(
-                    'rounded-md px-3 py-1.5 transition-colors hover:bg-accent hover:text-accent-foreground',
+                    'shrink-0 rounded-md px-2.5 py-2 transition-colors hover:bg-accent hover:text-accent-foreground sm:px-3 sm:py-1.5',
                     isActive
                       ? 'bg-accent font-medium text-accent-foreground'
                       : 'text-muted-foreground'

@@ -93,10 +93,13 @@ function renderList(): void {
   );
 }
 
-/** Row titles in the order the table renders them. */
+/**
+ * Row titles in the order the table renders them. The link, not the cell: on a
+ * phone the cell also carries the category and difficulty under the title.
+ */
 function titles(): string[] {
   const [, ...rows] = screen.getAllByRole('row');
-  return rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent ?? '');
+  return rows.map((row) => within(row).getByRole('link').textContent ?? '');
 }
 
 /** The `th`, whose `aria-sort` is the only place the current order is stated. */
