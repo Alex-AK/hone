@@ -16,6 +16,7 @@
     "grade": "pnpm --filter @hone/server grade",
     "workout": "pnpm --filter @hone/server workout",
     "verify": "bash scripts/verify.sh",
+    "check:mobile": "node scripts/mobile-check.mjs",
     "typecheck": "pnpm --filter @hone/shared build && pnpm -r typecheck",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

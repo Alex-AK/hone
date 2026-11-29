@@ -44,6 +44,7 @@ pnpm test       # graders, seed data, every kind of content, queue, sessions
 pnpm build      # typecheck and build every package
 pnpm seed       # rebuild practice.db and upsert problems by slug
 pnpm grade      # check a grader from the terminal (see below)
+pnpm check:mobile  # with `pnpm dev` running: every page at phone width, no sideways scroll or zoom
 ```
 
 `pnpm verify` formats and lint-fixes your changed files before it checks them, so most of what it
